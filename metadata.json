@@ -1,0 +1,6 @@
+{
+  "name": "36 Candles & A Cold Case — Live Animated Flyer",
+  "description": "Live animated murder mystery dinner invitation for Whitney White's 36th Birthday & 12-Year Teaching MVP Milestone at Ida Claire, San Antonio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

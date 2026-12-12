@@ -1,0 +1,296 @@
+{
+  "entities": {
+    "EventMetadata": {
+      "title": "EventMetadata",
+      "description": "Shared event metadata and soundtrack configuration synced across the live flyer and RSVP apps.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "honoreeNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "eventDateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "eventTimeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "venueName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "venueAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "dressCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "rsvpDeadlineLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "rsvpAppUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://[a-zA-Z0-9.\\-/?=&_]+$"
+        },
+        "soundtrackVideoId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "honoreeNote",
+        "eventDateLabel",
+        "eventTimeLabel",
+        "venueName",
+        "venueAddress",
+        "dressCode",
+        "rsvpDeadlineLabel",
+        "rsvpAppUrl",
+        "soundtrackVideoId",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "RoleClaim": {
+      "title": "RoleClaim",
+      "description": "Public real-time character availability and claim slot on the 35-character Draft Hub (zero PII).",
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "characterTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "pool": {
+          "type": "string",
+          "enum": ["suspect", "detective"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["claimed", "available"]
+        },
+        "claimedByName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "claimedByGuestId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "claimHash": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "releaseProof": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "characterId",
+        "characterTitle",
+        "pool",
+        "status",
+        "claimedByName",
+        "claimedByGuestId",
+        "claimHash",
+        "updatedAt"
+      ]
+    },
+    "RsvpEntry": {
+      "title": "RsvpEntry",
+      "description": "Private guest RSVP record keyed by SHA-256 guestId for direct name+contact sign-in and Host admin management.",
+      "type": "object",
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "attending": {
+          "type": "string",
+          "enum": ["yes", "no", "maybe"]
+        },
+        "guestCount": {
+          "type": "number"
+        },
+        "plusOneName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dressCodeConfirmed": {
+          "type": "boolean"
+        },
+        "rolePreference": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "dietaryNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "claimedCharacterId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "claimedCharacterTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "claimHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "releaseProof": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "guestId",
+        "eventId",
+        "fullName",
+        "contact",
+        "attending",
+        "guestCount",
+        "dressCodeConfirmed",
+        "rolePreference",
+        "claimHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Host administrator allowlist document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["host"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/EventMetadata"
+      },
+      "description": "Publicly readable event details for both the Flyer and RSVP experience; writable only by Host admins."
+    },
+    "/roleClaims/{characterId}": {
+      "schema": {
+        "$ref": "#/entities/RoleClaim"
+      },
+      "description": "Public real-time 35-character draft availability board without PII; atomic claims and proof-guarded releases."
+    },
+    "/rsvps/{rsvpId}": {
+      "schema": {
+        "$ref": "#/entities/RsvpEntry"
+      },
+      "description": "Private guest RSVP submissions containing PII; list restricted to Host admins, single-doc lookup keyed by unguessable SHA-256 guestId."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRole"
+      },
+      "description": "Host administrator registry used for RBAC verification."
+    }
+  }
+}

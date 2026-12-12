@@ -1,0 +1,358 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCharacterId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidSha256Hex(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedHost() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'twcheesecakebites@gmail.com'
+        || request.auth.token.email == 'collegefootballplayoffs56@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedHost() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function hasValidReleaseProof(proof, expectedHash) {
+      return proof is string
+        && proof.size() >= 16
+        && proof.size() <= 128
+        && isValidSha256Hex(expectedHash)
+        && hashing.sha256(proof.toUtf8()).toHexString().lower() == expectedHash;
+    }
+
+    function isValidEventMetadata(data) {
+      return data.keys().hasAll([
+          'title',
+          'subtitle',
+          'honoreeNote',
+          'eventDateLabel',
+          'eventTimeLabel',
+          'venueName',
+          'venueAddress',
+          'dressCode',
+          'rsvpDeadlineLabel',
+          'rsvpAppUrl',
+          'soundtrackVideoId',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'subtitle',
+          'honoreeNote',
+          'eventDateLabel',
+          'eventTimeLabel',
+          'venueName',
+          'venueAddress',
+          'dressCode',
+          'rsvpDeadlineLabel',
+          'rsvpAppUrl',
+          'soundtrackVideoId',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 160
+        && data.honoreeNote is string && data.honoreeNote.size() >= 1 && data.honoreeNote.size() <= 200
+        && data.eventDateLabel is string && data.eventDateLabel.size() >= 1 && data.eventDateLabel.size() <= 80
+        && data.eventTimeLabel is string && data.eventTimeLabel.size() >= 1 && data.eventTimeLabel.size() <= 40
+        && data.venueName is string && data.venueName.size() >= 1 && data.venueName.size() <= 80
+        && data.venueAddress is string && data.venueAddress.size() >= 1 && data.venueAddress.size() <= 160
+        && data.dressCode is string && data.dressCode.size() >= 1 && data.dressCode.size() <= 160
+        && data.rsvpDeadlineLabel is string && data.rsvpDeadlineLabel.size() >= 1 && data.rsvpDeadlineLabel.size() <= 100
+        && data.rsvpAppUrl is string && data.rsvpAppUrl.size() >= 10 && data.rsvpAppUrl.size() <= 300
+        && data.rsvpAppUrl.matches('^https://[a-zA-Z0-9.\\-/?=&_]+$')
+        && data.soundtrackVideoId is string && data.soundtrackVideoId.size() >= 6 && data.soundtrackVideoId.size() <= 32
+        && data.soundtrackVideoId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidRsvpEntry(data) {
+      return data.keys().hasAll([
+          'guestId',
+          'eventId',
+          'fullName',
+          'contact',
+          'attending',
+          'guestCount',
+          'dressCodeConfirmed',
+          'rolePreference',
+          'claimHash',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'guestId',
+          'eventId',
+          'fullName',
+          'contact',
+          'attending',
+          'guestCount',
+          'plusOneName',
+          'dressCodeConfirmed',
+          'rolePreference',
+          'dietaryNotes',
+          'claimedCharacterId',
+          'claimedCharacterTitle',
+          'claimHash',
+          'releaseProof',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.guestId)
+        && data.eventId == 'whitney-36-candles-2027'
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.contact is string && data.contact.size() >= 3 && data.contact.size() <= 120
+        && data.attending in ['yes', 'no', 'maybe']
+        && data.guestCount is int && data.guestCount >= 0 && data.guestCount <= 10
+        && (!('plusOneName' in data) || (data.plusOneName is string && data.plusOneName.size() <= 80))
+        && data.dressCodeConfirmed is bool
+        && data.rolePreference is string && data.rolePreference.size() <= 64
+        && (!('dietaryNotes' in data) || (data.dietaryNotes is string && data.dietaryNotes.size() <= 300))
+        && (!('claimedCharacterId' in data) || (data.claimedCharacterId is string && data.claimedCharacterId.size() <= 64))
+        && (!('claimedCharacterTitle' in data) || (data.claimedCharacterTitle is string && data.claimedCharacterTitle.size() <= 100))
+        && isValidSha256Hex(data.claimHash)
+        && (!('releaseProof' in data) || (data.releaseProof is string && data.releaseProof.size() <= 128))
+        && (!('ownerUid' in data) || isValidId(data.ownerUid))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidRoleClaim(data) {
+      return data.keys().hasAll([
+          'characterId',
+          'characterTitle',
+          'pool',
+          'status',
+          'claimedByName',
+          'claimedByGuestId',
+          'claimHash',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'characterId',
+          'characterTitle',
+          'pool',
+          'status',
+          'claimedByName',
+          'claimedByGuestId',
+          'claimHash',
+          'releaseProof',
+          'claimedAt',
+          'updatedAt'
+        ])
+        && isValidCharacterId(data.characterId)
+        && data.characterTitle is string && data.characterTitle.size() >= 1 && data.characterTitle.size() <= 100
+        && data.pool in ['suspect', 'detective']
+        && data.status in ['claimed', 'available']
+        && data.claimedByName is string && data.claimedByName.size() <= 80
+        && data.claimedByGuestId is string && data.claimedByGuestId.size() <= 128 && data.claimedByGuestId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.claimHash is string && data.claimHash.size() <= 64
+        && (!('releaseProof' in data) || (data.releaseProof is string && data.releaseProof.size() <= 128))
+        && (!('claimedAt' in data) || data.claimedAt is timestamp)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && (
+          (data.status == 'claimed' && data.claimedByName.size() >= 2 && data.claimedByGuestId.size() >= 8 && isValidSha256Hex(data.claimHash))
+          || (data.status == 'available' && data.claimedByName == '' && data.claimedByGuestId == '' && data.claimHash == '')
+        );
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'host'
+        && data.createdAt is timestamp;
+    }
+
+    // Connection health-check document (read-only single doc, no PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Publicly readable event metadata shared across the Flyer & RSVP experience; editable only by Host admins
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if false;
+      allow create: if isValidId(eventId)
+        && isAdmin()
+        && isValidEventMetadata(incoming());
+      allow update: if isValidId(eventId)
+        && isAdmin()
+        && isValidEventMetadata(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'subtitle',
+          'honoreeNote',
+          'eventDateLabel',
+          'eventTimeLabel',
+          'venueName',
+          'venueAddress',
+          'dressCode',
+          'rsvpDeadlineLabel',
+          'rsvpAppUrl',
+          'soundtrackVideoId',
+          'updatedBy',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // Public real-time 35-character Draft Board (zero PII; atomic claims & proof-guarded releases)
+    match /roleClaims/{characterId} {
+      allow get: if isValidCharacterId(characterId);
+      allow list: if true;
+      allow create: if isValidCharacterId(characterId)
+        && isValidRoleClaim(incoming())
+        && incoming().characterId == characterId
+        && (
+          (incoming().status == 'claimed' && incoming().claimedAt == request.time)
+          || isAdmin()
+        );
+      allow update: if isValidCharacterId(characterId)
+        && isValidRoleClaim(incoming())
+        && incoming().characterId == existing().characterId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'characterTitle',
+          'pool',
+          'status',
+          'claimedByName',
+          'claimedByGuestId',
+          'claimHash',
+          'releaseProof',
+          'claimedAt',
+          'updatedAt'
+        ])
+        && (
+          isAdmin()
+          || (
+            existing().status == 'available'
+            && incoming().status == 'claimed'
+            && incoming().claimedAt == request.time
+          )
+          || (
+            existing().status == 'claimed'
+            && incoming().status == 'available'
+            && hasValidReleaseProof(incoming().releaseProof, existing().claimHash)
+          )
+        );
+      allow delete: if isValidCharacterId(characterId) && isAdmin();
+    }
+
+    // Guest RSVP submissions (PII protected: list is Host-Admin-only; direct get requires unguessable SHA-256 guestId)
+    match /rsvps/{rsvpId} {
+      allow get: if isValidId(rsvpId) && (rsvpId.matches('^g_[a-f0-9]{40}$') || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(rsvpId)
+        && isValidRsvpEntry(incoming())
+        && incoming().guestId == rsvpId
+        && incoming().createdAt == request.time
+        && (rsvpId.matches('^g_[a-f0-9]{40}$') || isAdmin());
+      allow update: if isValidId(rsvpId)
+        && isValidRsvpEntry(incoming())
+        && incoming().guestId == existing().guestId
+        && incoming().eventId == existing().eventId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'contact',
+              'attending',
+              'guestCount',
+              'plusOneName',
+              'dressCodeConfirmed',
+              'rolePreference',
+              'dietaryNotes',
+              'claimedCharacterId',
+              'claimedCharacterTitle',
+              'claimHash',
+              'releaseProof',
+              'updatedAt'
+            ])
+          )
+          || (
+            hasValidReleaseProof(incoming().releaseProof, existing().claimHash)
+            && incoming().claimHash == existing().claimHash
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'contact',
+              'attending',
+              'guestCount',
+              'plusOneName',
+              'dressCodeConfirmed',
+              'rolePreference',
+              'dietaryNotes',
+              'claimedCharacterId',
+              'claimedCharacterTitle',
+              'releaseProof',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(rsvpId) && isAdmin();
+    }
+
+    // Host administrator registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId)
+        && isVerifiedUser()
+        && (adminId == request.auth.uid || isBootstrappedHost());
+      allow list: if false;
+      allow create: if isValidId(adminId)
+        && isBootstrappedHost()
+        && isValidAdminRole(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId)
+        && isBootstrappedHost()
+        && isValidAdminRole(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isValidId(adminId) && isBootstrappedHost();
+    }
+  }
+}
